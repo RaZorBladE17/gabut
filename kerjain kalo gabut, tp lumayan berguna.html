@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Interaktif ASAS Sosiologi XII (2026/2027)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast Notification Container (Menggantikan alert()) -->
+  <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+
+  <!-- Custom Modal Dialog (Menggantikan confirm()) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-start gap-3.5">
+        <div id="modal-icon-wrap" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+        </div>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+          <p id="modal-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="modal-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition">
+          Batal
+        </button>
+        <button id="modal-confirm-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 active:scale-[0.98] transition shadow-sm">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Drawer Modal (Grid 1-50) -->
+  <div id="nav-drawer" class="fixed inset-0 z-40 hidden">
+    <div id="nav-drawer-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+    <div class="relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-fade-in">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Navigasi Nomor Soal</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Ketuk nomor untuk melompat langsung ke soal</p>
+        </div>
+        <button id="close-drawer-btn" type="button" aria-label="Tutup Navigasi" class="p-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Filter Cepat -->
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap gap-1.5">
+        <button type="button" data-filter="all" class="nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white transition">
+          Semua (50)
+        </button>
+        <button type="button" data-filter="unanswered" class="nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+          Belum (<span id="count-unanswered">50</span>)
+        </button>
+        <button type="button" data-filter="answered" class="nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+          Dijawab (<span id="count-answered">0</span>)
+        </button>
+        <button type="button" data-filter="flagged" class="nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">
+          Ragu (<span id="count-flagged">0</span>)
+        </button>
+      </div>
+
+      <!-- Legenda -->
+      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-brand-600 inline-block"></span> Terjawab</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Ragu-ragu</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300 inline-block"></span> Kosong</span>
+      </div>
+
+      <!-- Grid Nomor 1 - 50 -->
+      <div id="question-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-5 sm:grid-cols-6 gap-2.5 content-start"></div>
+
+      <!-- Footer Drawer -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50">
+        <button id="drawer-finish-btn" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">
+          Selesai & Lihat Nilai Akhir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: HALAMAN AWAL (LANDING / SETUP)                    -->
+  <!-- ========================================================= -->
+  <main id="view-home" class="flex-1 w-full max-w-3xl mx-auto px-4 py-6 sm:py-10 flex flex-col justify-between animate-fade-in">
+    <div>
+      <!-- Top Bar: Badge & Share Button -->
+      <div class="flex items-center justify-between gap-2 mb-6">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-100">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3z"/></svg>
+          ASAS Ganjil 2026/2027 • Kelas XII
+        </span>
+        <button id="share-quiz-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-2xs active:scale-95 transition">
+          <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+          </svg>
+          Bagikan Kuis
+        </button>
+      </div>
+
+      <!-- Hero Card -->
+      <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 mb-6">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+          Kuis Interaktif Sosiologi XII
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+          Latihan lengkap <strong class="text-slate-800">50 soal pilihan ganda</strong> sesuai kisi-kisi Asesmen Sumatif Akhir Semester (ASAS) Ganjil Kurikulum Merdeka / K-13.
+        </p>
+
+        <!-- Ringkasan Kisi-Kisi Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+            <div class="text-xs font-medium text-slate-500">Total Soal</div>
+            <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">50 Butir</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Pilihan Ganda (A–E)</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-xs font-medium text-indigo-700">Perubahan Sosial</div>
+            <div class="text-lg sm:text-xl font-extrabold text-indigo-950 mt-0.5">16 Soal</div>
+            <div class="text-[11px] text-indigo-600 mt-0.5">No. 1–13, 18, 30, 49</div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+            <div class="text-xs font-medium text-emerald-700">Globalisasi & Dampak</div>
+            <div class="text-lg sm:text-xl font-extrabold text-emerald-950 mt-0.5">34 Soal</div>
+            <div class="text-[11px] text-emerald-600 mt-0.5">Konsep, Dampak, Solusi</div>
+          </div>
+        </div>
+
+        <!-- Distribusi Level Kognitif -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <span class="font-semibold text-slate-700">Level Kognitif:</span>
+          <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-medium">L1 (C1–C2): 12 Soal</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-medium">L2 (C3): 24 Soal</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-medium">L3 (C4–C6): 14 Soal</span>
+        </div>
+      </div>
+
+      <!-- Resume Banner (Muncul jika ada progres tersimpan di localStorage) -->
+      <div id="resume-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 mb-6 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+              <h3 class="text-sm font-bold text-amber-950">Sesi Tersimpan Ditemukan</h3>
+            </div>
+            <p id="resume-info" class="text-xs text-amber-800 mt-1">Kamu sudah menjawab 0/50 soal sebelumnya.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="resume-btn" type="button" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition">
+              Lanjutkan Kuis
+            </button>
+            <button id="discard-save-btn" type="button" class="px-3 py-2.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Pengaturan Mulai Kuis -->
+      <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 space-y-5">
+        <!-- Input Nama -->
+        <div>
+          <label for="student-name" class="block text-sm font-bold text-slate-800 mb-1.5">
+            Nama Peserta <span class="text-slate-400 font-normal">(Opsional)</span>
+          </label>
+          <input
+            type="text"
+            id="student-name"
+            placeholder="Contoh: Nadya Putri - XII IPS 1"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 text-sm transition"
+          />
+        </div>
+
+        <!-- Pilihan Mode -->
+        <div>
+          <span class="block text-sm font-bold text-slate-800 mb-2">Pilih Mode Pengerjaan</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Mode Latihan -->
+            <label class="cursor-pointer relative">
+              <input type="radio" name="quiz-mode" value="practice" class="peer sr-only" checked />
+              <div class="p-4 rounded-2xl border-2 border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/40 hover:border-slate-300 transition h-full">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-slate-900">Mode Latihan</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700">Direkomendasikan</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                  Kunci jawaban dan pembahasan singkat langsung muncul setelah kamu memilih opsi. Tanpa batas waktu.
+                </p>
+              </div>
+            </label>
+
+            <!-- Mode Ujian / Simulasi -->
+            <label class="cursor-pointer relative">
+              <input type="radio" name="quiz-mode" value="exam" class="peer sr-only" />
+              <div class="p-4 rounded-2xl border-2 border-slate-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/40 hover:border-slate-300 transition h-full">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-slate-900">Simulasi Ujian ASAS</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">90 Menit</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                  Simulasi ujian sesungguhnya dengan hitung mundur 90 menit. Pembahasan lengkap tampil di akhir.
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Opsi Acak Urutan Opsi -->
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <div class="text-sm font-semibold text-slate-800">Acak Urutan Pilihan Jawaban (A–E)</div>
+            <div class="text-xs text-slate-500">Nomor soal tetap 1–50 sesuai urutan kisi-kisi</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="shuffle-options-toggle" class="sr-only peer" checked />
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+          </label>
+        </div>
+
+        <!-- Tombol Mulai -->
+        <button id="start-quiz-btn" type="button" class="w-full py-3.5 sm:py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-md shadow-brand-600/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>Mulai Kerjakan 50 Soal</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 mt-8">
+      Disusun berdasarkan Kisi-Kisi ASAS Sosiologi XII Ganjil 2026/2027 • Tersimpan otomatis di perangkatmu
+    </footer>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: HALAMAN PENGERJAAN KUIS                           -->
+  <!-- ========================================================= -->
+  <div id="view-quiz" class="hidden flex-1 flex flex-col">
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <!-- Nomor Soal & Mode -->
+        <div class="flex items-center gap-2.5">
+          <button id="quit-home-btn" type="button" title="Kembali ke Beranda" class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
+            </svg>
+          </button>
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">
+              Soal <span id="current-q-num" class="text-brand-600">1</span> <span class="text-slate-400 font-semibold">/ 50</span>
+            </div>
+            <div id="quiz-mode-badge" class="text-[11px] font-medium text-slate-500">Mode Latihan</div>
+          </div>
+        </div>
+
+        <!-- Timer (jika mode ujian) & Tombol Grid -->
+        <div class="flex items-center gap-2">
+          <div id="timer-box" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-mono text-xs sm:text-sm font-bold">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="timer-display">90:00</span>
+          </div>
+
+          <button id="open-drawer-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+            <span>Daftar Soal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full bg-slate-100 h-1.5">
+        <div id="quiz-progress-bar" class="bg-brand-600 h-1.5 transition-all duration-300" style="width: 2%"></div>
+      </div>
+    </header>
+
+    <!-- Main Question Area -->
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-5 pb-28">
+      <div id="question-card" class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 animate-fade-in">
+        <!-- Metadata: Topik, Materi Pokok, Level Kognitif & Tombol Ragu -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="q-domain-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700">
+              Perubahan Sosial
+            </span>
+            <span id="q-topic-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">
+              Bentuk Perubahan Sosial
+            </span>
+            <span id="q-level-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700">
+              L1 (C1)
+            </span>
+          </div>
+
+          <button id="flag-question-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5" />
+            </svg>
+            <span id="flag-btn-text">Tandai Ragu</span>
+          </button>
+        </div>
+
+        <!-- Teks Pertanyaan -->
+        <div id="q-text" class="text-[15px] sm:text-base font-medium text-slate-900 leading-relaxed whitespace-pre-line mb-6"></div>
+
+        <!-- Daftar Pilihan Jawaban A - E -->
+        <div id="options-container" class="space-y-3"></div>
+
+        <!-- Kotak Pembahasan Langsung (Khusus Mode Latihan) -->
+        <div id="instant-explanation-box" class="hidden mt-6 p-4 sm:p-5 rounded-2xl border animate-fade-in">
+          <div class="flex items-start gap-3">
+            <div id="exp-icon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5"></div>
+            <div class="flex-1">
+              <h4 id="exp-heading" class="text-sm font-bold"></h4>
+              <p id="exp-text" class="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (Mobile-Friendly Touch Targets) -->
+    <footer class="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <button id="prev-btn" type="button" class="flex-1 sm:flex-none sm:w-36 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-800 font-bold text-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+          <span>Sebelumnya</span>
+        </button>
+
+        <div class="hidden sm:block text-xs font-medium text-slate-500">
+          Terjawab: <strong id="bottom-answered-count" class="text-slate-800">0</strong>/50
+        </div>
+
+        <button id="next-btn" type="button" class="flex-1 sm:flex-none sm:w-40 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+          <span id="next-btn-label">Selanjutnya</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: HALAMAN HASIL & PEMBAHASAN LENGKAP                -->
+  <!-- ========================================================= -->
+  <div id="view-result" class="hidden flex-1 w-full max-w-3xl mx-auto px-4 py-6 sm:py-10 animate-fade-in">
+    <!-- Score Summary Card -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 mb-3">
+        Hasil Latihan ASAS Sosiologi XII
+      </span>
+      <h2 id="result-student-name" class="text-lg sm:text-xl font-bold text-slate-800">Peserta Latihan</h2>
+
+      <!-- Big Score Circle -->
+      <div class="my-5 inline-flex flex-col items-center justify-center w-36 h-36 rounded-full bg-gradient-to-br from-brand-600 to-indigo-800 text-white shadow-lg shadow-brand-600/25">
+        <span class="text-xs uppercase tracking-wider font-semibold text-indigo-200">Skor Akhir</span>
+        <span id="result-score" class="text-4xl font-extrabold mt-0.5">0</span>
+        <span class="text-[11px] text-indigo-200">dari 100</span>
+      </div>
+
+      <p id="result-predicate" class="text-sm font-semibold text-slate-700 max-w-md mx-auto"></p>
+
+      <!-- Benar / Salah / Kosong -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mt-6">
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+          <div class="text-xl sm:text-2xl font-extrabold text-emerald-700" id="res-correct">0</div>
+          <div class="text-xs font-semibold text-emerald-800 mt-0.5">Benar</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100">
+          <div class="text-xl sm:text-2xl font-extrabold text-rose-700" id="res-wrong">0</div>
+          <div class="text-xs font-semibold text-rose-800 mt-0.5">Salah</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-700" id="res-blank">0</div>
+          <div class="text-xs font-semibold text-slate-600 mt-0.5">Kosong</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Bagikan Hasil & Ulangi Kuis -->
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="share-result-btn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+          </svg>
+          <span>Bagikan Hasil ke Teman</span>
+        </button>
+        <button id="restart-quiz-btn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span>Ulangi Kuis</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Analisis Per Topik & Level Kognitif -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+      <!-- Analisis Materi Pokok -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <h3 class="text-sm font-bold text-slate-900 mb-4">Capaian Berdasarkan Materi</h3>
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">Perubahan Sosial (16 Soal)</span>
+              <span id="stat-topic-ps-text" class="text-indigo-700">0/16 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="stat-topic-ps-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">Globalisasi & Ketimpangan (34 Soal)</span>
+              <span id="stat-topic-gl-text" class="text-emerald-700">0/34 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="stat-topic-gl-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analisis Level Kognitif -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <h3 class="text-sm font-bold text-slate-900 mb-4">Capaian Level Kognitif</h3>
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">L1 • Pengetahuan & Pemahaman (12)</span>
+              <span id="stat-l1-text" class="text-sky-700">0/12</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="stat-l1-bar" class="h-full bg-sky-500 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">L2 • Aplikasi / Penerapan (24)</span>
+              <span id="stat-l2-text" class="text-amber-700">0/24</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="stat-l2-bar" class="h-full bg-amber-500 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">L3 • Penalaran / HOTS (14)</span>
+              <span id="stat-l3-text" class="text-rose-700">0/14</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="stat-l3-bar" class="h-full bg-rose-500 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ulasan Lengkap 50 Soal -->
+    <div class="mt-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Ulasan & Pembahasan Lengkap</h3>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-review-filter="all" class="review-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white transition">
+            Semua (50)
+          </button>
+          <button type="button" data-review-filter="wrong" class="review-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            Salah / Kosong
+          </button>
+          <button type="button" data-review-filter="correct" class="review-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            Benar
+          </button>
+        </div>
+      </div>
+
+      <div id="review-list" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT: BANK SOAL LENGKAP (50 SOAL) & LOGIKA APLIKASI -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * Bank Soal Lengkap ASAS Sosiologi Kelas XII Semester Ganjil 2026/2027
+     * 50 Butir Soal Exact Match dengan Kisi-Kisi (No. 1 - 50)
+     */
+    const QUESTIONS_DATA = [
+      {
+        num: 1,
+        domain: "Perubahan Sosial",
+        topic: "Bentuk Perubahan Sosial",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Perhatikan beberapa fenomena berikut:\n1. Penggantian sistem pertanian tradisional dengan mesin pemanen modern.\n2. Pergeseran pola interaksi warga kota yang lebih mengandalkan aplikasi pesan instan.\n3. Pemberlakuan kebijakan kurikulum baru secara serentak di seluruh sekolah negeri.\n4. Perubahan struktur pemerintahan daerah setelah berlakunya otonomi khusus.\n\nBerdasarkan contoh tersebut, fenomena yang termasuk perubahan sosial progresif adalah...",
+        options: [
+          "Penggantian sistem pertanian tradisional dengan mesin pemanen modern",
+          "Kemunduran produksi pangan akibat berkurangnya lahan subur",
+          "Meningkatnya pengangguran musiman karena gagal panen berkepanjangan",
+          "Rusaknya jaringan irigasi desa akibat bencana kekeringan",
+          "Menurunnya tingkat partisipasi warga dalam musyawarah kampung"
+        ],
+        answerIndex: 0,
+        explanation: "Perubahan progresif adalah perubahan yang membawa kemajuan dan meningkatkan efektivitas/kesejahteraan masyarakat, seperti modernisasi alat pertanian."
+      },
+      {
+        num: 2,
+        domain: "Perubahan Sosial",
+        topic: "Dampak Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Di sebuah desa yang mulai berkembang menjadi kawasan penyangga perkotaan, tradisi kerja bakti membersihkan lingkungan dan saling membantu saat hajatan makin jarang dilakukan. Warga cenderung menyewa jasa tenaga bayaran dan mengurus keperluan secara mandiri. Faktor utama yang memicu melemahnya nilai kekeluargaan dan gotong royong pada kondisi tersebut adalah...",
+        options: [
+          "Komersialisasi kebutuhan dan orientasi ekonomi individual",
+          "Meningkatnya jumlah penduduk usia sekolah di pedesaan",
+          "Berlakunya kembali aturan adat yang membatasi interaksi warga",
+          "Berkurangnya sarana transportasi yang menghubungkan antardesa",
+          "Tingginya kesadaran warga untuk menjaga kelestarian alam"
+        ],
+        answerIndex: 0,
+        explanation: "Transisi masyarakat paguyuban (gemeinschaft) ke patembayan (gesellschaft) memicu komersialisasi jasa dan sikap individualistis yang melemahkan gotong royong."
+      },
+      {
+        num: 3,
+        domain: "Perubahan Sosial",
+        topic: "Bentuk Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Contoh fenomena yang paling tepat diklasifikasikan sebagai perubahan sosial yang tidak direncanakan (unplanned change) adalah...",
+        options: [
+          "Banjir bandang akibat alih fungsi hutan yang memaksa warga pindah permukiman",
+          "Pembangunan jalan tol trans-pulau oleh pemerintah untuk memperlancar logistik",
+          "Pelaksanaan program wajib belajar dua belas tahun di seluruh kabupaten",
+          "Penerapan sistem pembayaran pajak secara daring oleh kementerian terkait",
+          "Program relokasi pedagang kaki lima ke sentra kuliner terpadu"
+        ],
+        answerIndex: 0,
+        explanation: "Unplanned change terjadi di luar kehendak dan perencanaan masyarakat (seperti bencana akibat kerusakan lingkungan) dan sering memicu dampak sosial mendadak."
+      },
+      {
+        num: 4,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penyebab Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Dalam beberapa tahun terakhir, angka kelahiran di suatu daerah menurun signifikan sementara angka harapan hidup meningkat. Akibatnya, komposisi penduduk bergeser ke arah kelompok usia lanjut dan memengaruhi pola konsumsi, kebutuhan layanan kesehatan, serta ketersediaan tenaga kerja lokal. Berdasarkan fakta sosial tersebut, faktor internal penyebab perubahan sosial adalah...",
+        options: [
+          "Bertambah dan berkurangnya penduduk",
+          "Pengaruh kebudayaan masyarakat lain melalui media",
+          "Terjadinya peperangan dengan negara tetangga",
+          "Perubahan kondisi iklim dan bencana alam",
+          "Masuknya perusahaan asing ke kawasan industri"
+        ],
+        answerIndex: 0,
+        explanation: "Perubahan struktur demografi (kelahiran, kematian, migrasi/pertambahan atau pengurangan penduduk) merupakan faktor internal penyebab perubahan sosial."
+      },
+      {
+        num: 5,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penyebab Perubahan Sosial",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Proklamasi Kemerdekaan Indonesia pada tahun 1945 mengakhiri sistem pemerintahan kolonial dan menggantinya dengan tatanan negara merdeka, menghapus stratifikasi sosial berbasis ras kolonial, serta mengubah orientasi hukum dan pendidikan nasional. Analisis yang paling tepat mengenai faktor penyebab perubahan sosial besar pada peristiwa tersebut adalah...",
+        options: [
+          "Pertentangan dan pemberontakan dalam masyarakat melawan dominasi kekuasaan kolonial",
+          "Perubahan iklim tropis yang memengaruhi hasil perkebunan rakyat",
+          "Penemuan alat komunikasi satelit yang mempercepat berita proklamasi",
+          "Bertambahnya jumlah penduduk kota besar secara alami",
+          "Proses asimilasi budaya secara damai antara penjajah dan rakyat"
+        ],
+        answerIndex: 0,
+        explanation: "Revolusi kemerdekaan berakar dari pertentangan dan perlawanan terorganisir rakyat terhadap struktur kekuasaan kolonial yang menindas."
+      },
+      {
+        num: 6,
+        domain: "Perubahan Sosial",
+        topic: "Proses Perubahan Sosial",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Dalam sosiologi, proses masuknya suatu kebudayaan baru ke dalam kebudayaan masyarakat penerima secara paksa dan disertai tindakan kekerasan atau penindasan hingga merusak tatanan budaya asli disebut...",
+        options: [
+          "Penetration violente",
+          "Penetration pasifique",
+          "Asimilasi kultural",
+          "Difusi simbiotik",
+          "Akomodasi sosial"
+        ],
+        answerIndex: 0,
+        explanation: "Penetration violente adalah masuknya kebudayaan asing secara paksa/kekerasan (misalnya melalui penjajahan) yang merusak kebudayaan setempat."
+      },
+      {
+        num: 7,
+        domain: "Perubahan Sosial",
+        topic: "Dampak Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Terjadinya revolusi sosial di suatu negara umumnya mengguncang sendi-sendi kehidupan masyarakat dalam waktu relatif cepat. Dampak yang paling khas ditimbulkan oleh terjadinya revolusi sosial adalah...",
+        options: [
+          "Disorganisasi sosial sementara dan perombakan lembaga kemasyarakatan",
+          "Menguatnya kembali feodalisme tradisional tanpa perubahan struktur",
+          "Hilangnya seluruh aktivitas ekonomi secara permanen",
+          "Terhentinya mobilitas sosial vertikal di semua lapisan",
+          "Meningkatnya isolasi budaya dari pergaulan internasional"
+        ],
+        answerIndex: 0,
+        explanation: "Revolusi merombak struktur dan lembaga sosial secara cepat sehingga kerap menimbulkan masa transisi berupa disorganisasi sosial sebelum terbentuk tatanan baru."
+      },
+      {
+        num: 8,
+        domain: "Perubahan Sosial",
+        topic: "Bentuk Perubahan Sosial",
+        level: "L2 (C2)",
+        levelGroup: "L2",
+        question: "Pergeseran penggunaan istilah gaul dalam percakapan sehari-hari dan pergantian tren potongan baju antar-musim termasuk contoh perubahan yang pengaruhnya kecil karena...",
+        options: [
+          "Tidak mengubah struktur sosial maupun sistem mata pencaharian pokok warga",
+          "Hanya terjadi pada masyarakat pedesaan yang terisolasi",
+          "Diatur langsung melalui undang-undang dasar negara",
+          "Mengakibatkan konflik antar-kelas sosial secara terbuka",
+          "Berlangsung selama ratusan tahun tanpa disadari masyarakat"
+        ],
+        answerIndex: 0,
+        explanation: "Perubahan kecil hanya diikuti sebagian golongan atau menyentuh aspek permukaan (mode/gaya) tanpa merombak lembaga sosial dasar."
+      },
+      {
+        num: 9,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penghambat Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Sebuah komunitas nelayan menolak penggunaan alat navigasi cuaca digital dan metode pengawetan hasil tangkapan modern karena berkeyakinan bahwa seluruh hasil laut sepenuhnya bergantung pada aturan leluhur dan cara lama sudah cukup memadai. Sikap komunitas tersebut mencerminkan penghambat perubahan sosial berupa...",
+        options: [
+          "Sikap tradisional yang mengagungkan tradisi lama dan menganggap hal baru tidak berguna",
+          "Sistem pelapisan sosial terbuka yang mendorong persaingan",
+          "Kontak dengan kebudayaan lain yang berlangsung sangat intensif",
+          "Tingginya tingkat pendidikan formal di kalangan generasi muda",
+          "Ketidakpuasan masyarakat terhadap kondisi ekonomi saat ini"
+        ],
+        answerIndex: 0,
+        explanation: "Sikap masyarakat yang sangat tradisional dan mengagungkan warisan masa lalu secara mutlak menjadi penghambat masuknya inovasi."
+      },
+      {
+        num: 10,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Pendorong Perubahan Sosial",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Penerapan program Keluarga Berencana (KB) merupakan bentuk perubahan sosial yang direncanakan. Jika dikaji dari faktor pendorong perubahan sosial, orientasi masa depan dalam program tersebut tampak pada...",
+        options: [
+          "Upaya menekan laju pertumbuhan penduduk demi kualitas kesejahteraan generasi mendatang",
+          "Keinginan mempertahankan jumlah anggota keluarga besar demi status adat",
+          "Penolakan masyarakat terhadap layanan kesehatan modern di puskesmas",
+          "Ketakutan akan hilangnya nilai kekerabatan di lingkungan pedesaan",
+          "Kebiasaan masyarakat mengikuti tradisi tanpa perencanaan ekonomi"
+        ],
+        answerIndex: 0,
+        explanation: "Orientasi ke masa depan mendorong masyarakat merencanakan jumlah anak agar pendidikan, kesehatan, dan kesejahteraan keluarga lebih terjamin."
+      },
+      {
+        num: 11,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penyebab Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Akibat fluktuasi harga dan kelangkaan pasokan bahan bakar fosil, sekelompok peneliti dan pelaku usaha mengembangkan bahan bakar nabati berbasis limbah pertanian serta kendaraan listrik hemat energi. Dalam kajian perubahan sosial, munculnya alternatif energi tersebut merupakan contoh faktor...",
+        options: [
+          "Penemuan baru yang mendorong perubahan pola energi dan transportasi",
+          "Peperangan antarnegara penghasil minyak mentah dunia",
+          "Konflik horizontal antarpetani di wilayah pedesaan",
+          "Bertambahnya jumlah penduduk di kawasan perkotaan",
+          "Akulturasi budaya lokal dengan budaya asing"
+        ],
+        answerIndex: 0,
+        explanation: "Inovasi (discovery dan invention) teknologi energi terbarukan menjadi faktor internal yang mengubah kebiasaan konsumsi dan transportasi masyarakat."
+      },
+      {
+        num: 12,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penghambat Perubahan Sosial",
+        level: "L1 (C2)",
+        levelGroup: "L1",
+        question: "Kelompok faktor berikut yang paling tepat dikategorikan sebagai penghambat terjadinya perubahan sosial dalam masyarakat adalah...",
+        options: [
+          "Rasa takut terjadi kegoyahan pada integrasi kebudayaan dan prasangka terhadap hal baru",
+          "Sistem pendidikan formal yang maju dan sikap menghargai karya orang lain",
+          "Toleransi terhadap perbuatan menyimpang yang bersifat inovatif",
+          "Penduduk yang heterogen dan sistem stratifikasi sosial terbuka",
+          "Ketidakpuasan masyarakat terhadap berbagai bidang kehidupan"
+        ],
+        answerIndex: 0,
+        explanation: "Kekhawatiran runtuhnya integrasi budaya lama dan prasangka negatif terhadap hal asing/baru menghambat penerimaan perubahan."
+      },
+      {
+        num: 13,
+        domain: "Perubahan Sosial",
+        topic: "Teori Perubahan Sosial",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Dalam teori perkembangan masyarakat menurut Auguste Comte, tahap metafisik ditandai oleh...",
+        options: [
+          "Penjelasan gejala alam dan sosial melalui kekuatan abstrak atau prinsip kodrati",
+          "Keyakinan mutlak bahwa seluruh fenomena dikendalikan langsung oleh dewa-dewa",
+          "Penggunaan metode ilmiah, observasi empiris, dan eksperimen terukur",
+          "Dominasi teknologi digital dalam seluruh aktivitas industri modern",
+          "Penghapusan seluruh bentuk kepercayaan dan filsafat dalam masyarakat"
+        ],
+        answerIndex: 0,
+        explanation: "Hukum Tiga Tahap Comte: Teologis (kekuatan supranatural/dewa), Metafisik (kekuatan abstrak/hakikat kodrati), dan Positif (ilmiah/empiris)."
+      },
+      {
+        num: 14,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Sebagian remaja meniru gaya hidup serba instan, mengagung-agungkan standar kecantikan serta gaya berpesta ala budaya Barat tanpa mempertimbangkan nilai kesopanan dan kemampuan ekonomi keluarga. Gejala tersebut menunjukkan dampak negatif globalisasi budaya berupa...",
+        options: [
+          "Westernisasi",
+          "Akulturasi harmonis",
+          "Revitalisasi kearifan lokal",
+          "Nasionalisme kultural",
+          "Integrasi sosial"
+        ],
+        answerIndex: 0,
+        explanation: "Westernisasi adalah peniruan gaya hidup dan perilaku kebarat-baratan secara berlebihan tanpa seleksi dengan nilai budaya sendiri."
+      },
+      {
+        num: 15,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Konsep & Gejala Globalisasi",
+        level: "L1 (C2)",
+        levelGroup: "L1",
+        question: "Contoh fenomena globalisasi yang berlangsung lintas batas negara di berbagai bidang kehidupan tampak pada...",
+        options: [
+          "Siaran langsung turnamen olahraga dunia dan transaksi e-commerce lintas negara",
+          "Musyawarah pembagian jadwal ronda malam di tingkat rukun tetangga",
+          "Gotong royong membangun jembatan bambu antar-dusun secara swadaya",
+          "Upacara adat panen raya yang hanya dihadiri warga desa setempat",
+          "Pertukaran hasil kebun antarwarga di pasar tradisional kecamatan"
+        ],
+        answerIndex: 0,
+        explanation: "Globalisasi ditandai oleh memudarnya batas ruang dan waktu sehingga informasi, hiburan, dan perdagangan berlangsung secara global."
+      },
+      {
+        num: 16,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Masuknya investasi asing dan liberalisasi pasar bebas sering kali mempermudah arus modal dan barang impor. Analisis yang tepat mengenai dampak negatif kondisi tersebut di bidang ekonomi bagi perekonomian domestik adalah...",
+        options: [
+          "Tertekannya produsen lokal bersaing melawan produk impor berharga murah dan bermodal besar",
+          "Meningkatnya kemandirian seluruh pelaku UMKM tanpa perlu inovasi produk",
+          "Tertutupnya akses ekspor bagi komoditas unggulan dalam negeri",
+          "Hilangnya kebutuhan masyarakat terhadap barang konsumsi sehari-hari",
+          "Berkurangnya variasi barang dan jasa yang tersedia di pasar"
+        ],
+        answerIndex: 0,
+        explanation: "Pasar bebas membuka persaingan langsung; jika usaha lokal kalah modal dan efisiensi, produsen domestik berisiko gulung tikar."
+      },
+      {
+        num: 17,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Karakteristik Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Peningkatan suhu rata-rata bumi (global warming) akibat emisi gas rumah kaca dari aktivitas industri dan transportasi di berbagai belahan dunia berdampak pada kenaikan permukaan air laut dan cuaca ekstrem di banyak negara. Fenomena ini menunjukkan ciri globalisasi berupa...",
+        options: [
+          "Munculnya masalah-masalah bersama yang menuntut kerja sama lintas negara",
+          "Hilangnya perbedaan iklim di seluruh permukaan bumi",
+          "Berhentinya aktivitas industri manufaktur di negara berkembang",
+          "Menguatnya isolasi politik antarnegara di kawasan regional",
+          "Berkurangnya ketergantungan antarnegara dalam bidang lingkungan"
+        ],
+        answerIndex: 0,
+        explanation: "Pemanasan global adalah masalah bersama (common problems) yang dampaknya lintas batas negara sehingga memerlukan solusi global."
+      },
+      {
+        num: 18,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Pendorong Perubahan Sosial",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Dalam beberapa tahun terakhir, berbagai sektor layanan publik, perbankan, pendidikan, dan perdagangan beralih ke sistem daring, komputasi awan, serta pembayaran digital. Analisis yang paling tepat mengenai faktor pendorong utama perubahan sosial pada transformasi digital tersebut adalah...",
+        options: [
+          "Kemajuan ilmu pengetahuan dan teknologi informasi yang mempercepat akses dan efisiensi",
+          "Menurunnya jumlah penduduk usia produktif di seluruh wilayah",
+          "Sikap masyarakat yang menolak seluruh bentuk pembaruan sistem kerja",
+          "Terbatasnya jaringan komunikasi antarwilayah perkotaan",
+          "Menguatnya sistem barter dalam transaksi ekonomi modern"
+        ],
+        answerIndex: 0,
+        explanation: "Kemajuan IPTEK—khususnya teknologi digital dan internet—mendorong perubahan cara kerja, transaksi, dan layanan publik secara menyeluruh."
+      },
+      {
+        num: 19,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Karakteristik Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Ciri khas globalisasi di bidang ekonomi yang paling tepat ditunjukkan melalui aktivitas perekonomian kontemporer adalah...",
+        options: [
+          "Integrasi pasar keuangan, rantai pasok, dan perdagangan lintas negara secara real-time",
+          "Pembatasan mutlak seluruh arus modal dan tenaga kerja asing",
+          "Penerapan sistem ekonomi tertutup berbasis pemenuhan kebutuhan desa",
+          "Penghapusan mata uang digital dan transaksi perbankan internasional",
+          "Penyeragaman seluruh jenis komoditas pertanian di setiap negara"
+        ],
+        answerIndex: 0,
+        explanation: "Globalisasi ekonomi ditandai dengan keterhubungan pasar global, investasi lintas negara, dan rantai produksi internasional."
+      },
+      {
+        num: 20,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Paham yang memandang bahwa kesenangan dan kenikmatan jasmani merupakan tujuan utama hidup manusia, yang sering masuk melalui tayangan hiburan dan gaya hidup konsumtif di era globalisasi, disebut...",
+        options: [
+          "Hedonisme",
+          "Pragmatisme",
+          "Etnosentrisme",
+          "Altruisme",
+          "Nasionalisme"
+        ],
+        answerIndex: 0,
+        explanation: "Hedonisme menempatkan kesenangan materi dan kenikmatan duniawi sebagai orientasi hidup utama, yang kerap memicu pola hidup boros."
+      },
+      {
+        num: 21,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Sejarah Perkembangan Globalisasi",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Sebelum masa pelayaran dan eksplorasi besar-besaran bangsa Eropa pada abad ke-15, interaksi lintas wilayah dan pertukaran budaya, agama, serta komoditas sudah berlangsung melalui jaringan seperti...",
+        options: [
+          "Jalur perdagangan darat dan laut seperti Jalur Sutra serta pelayaran pedagang Asia",
+          "Jaringan serat optik bawah laut dan satelit komunikasi geostasioner",
+          "Platform perdagangan elektronik dan perbankan digital lintas benua",
+          "Organisasi perdagangan bebas modern dan perusahaan multinasional digital",
+          "Penerbangan komersial antarkota dunia berkecepatan tinggi"
+        ],
+        answerIndex: 0,
+        explanation: "Fase awal keterhubungan dunia (pra-modern) berlangsung lewat perdagangan kuno seperti Jalur Sutra dan jalur maritim Asia."
+      },
+      {
+        num: 22,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Perubahan & Globalisasi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Banyak remaja aktif membagikan konten di media sosial yang menabrak norma kesopanan dan privasi lokal demi mengejar popularitas instan dan validasi daring. Analisis yang paling tepat mengenai faktor penyebab perubahan perilaku tersebut adalah...",
+        options: [
+          "Melemahnya kontrol sosial langsung dan keinginan memperoleh pengakuan instan di ruang digital",
+          "Ketatnya pengawasan adat istiadat dalam setiap aktivitas remaja di internet",
+          "Terbatasnya akses remaja terhadap gawai dan jaringan internet berkecepatan tinggi",
+          "Tingginya minat remaja terhadap pelestarian tata krama tradisional",
+          "Berkurangnya pengaruh tren media global terhadap pola pergaulan remaja"
+        ],
+        answerIndex: 0,
+        explanation: "Anonimitas/jarak ruang digital melemahkan kontrol sosial tatap muka, sementara algoritma media sosial mendorong pencarian validasi (likes/views)."
+      },
+      {
+        num: 23,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Proses Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Rendang sebagai kuliner khas Minangkabau kini dikenal luas di berbagai negara melalui restoran, festival kuliner internasional, hingga kemasan siap saji yang disesuaikan dengan standar keamanan pangan global. Proses globalisasi kuliner lokal tersebut menunjukkan...",
+        options: [
+          "Penyebarluasan budaya lokal ke tingkat global melalui mobilitas manusia, media, dan perdagangan",
+          "Hilangnya cita rasa asli makanan daerah karena dilarang beredar di dalam negeri",
+          "Dominasi makanan cepat saji asing yang menggantikan seluruh kuliner nusantara",
+          "Penolakan masyarakat internasional terhadap produk pangan asal Indonesia",
+          "Terbatasnya distribusi kuliner daerah hanya untuk konsumsi keluarga"
+        ],
+        answerIndex: 0,
+        explanation: "Globalisasi tidak hanya membawa budaya luar masuk, tetapi juga menyebarkan unsur budaya lokal ke kancah dunia (glokalisasi/difusi global)."
+      },
+      {
+        num: 24,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Sikap Kritis Menghadapi Globalisasi",
+        level: "L3 (C5)",
+        levelGroup: "L3",
+        question: "Sebuah usaha batik lokal memadukan motif filosofis tradisional dengan warna yang lebih disukai pasar muda global, menggunakan pewarna ramah lingkungan, serta memasarkannya lewat platform digital internasional tanpa meninggalkan makna simbolik motif aslinya. Evaluasi yang paling tepat terhadap sikap dalam studi kasus tersebut adalah...",
+        options: [
+          "Sikap kritis dan adaptif karena mampu berinovasi mengikuti pasar global tanpa mengorbankan nilai budaya inti",
+          "Sikap konservatif karena menolak seluruh pembaruan desain dan teknologi pemasaran",
+          "Sikap westernisasi karena meninggalkan identitas budaya daerah demi keuntungan semata",
+          "Sikap eksklusif karena membatasi pembeli hanya dari kalangan masyarakat adat setempat",
+          "Sikap konsumtif karena meniru seluruh produk tekstil impor tanpa kreativitas"
+        ],
+        answerIndex: 0,
+        explanation: "Sikap kritis-selektif tampak dari kemampuan memanfaatkan teknologi dan selera pasar global sambil mempertahankan filosofi budaya asli."
+      },
+      {
+        num: 25,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Hubungan Globalisasi & Perubahan Sosial",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Kemajuan teknologi pasar daring (online marketplace) dan sistem pembayaran digital memungkinkan penjual dan pembeli bertransaksi lintas kota bahkan lintas negara kapan saja. Keterkaitan antara kemajuan teknologi tersebut dengan terjadinya globalisasi adalah...",
+        options: [
+          "Teknologi mempercepat arus barang, jasa, dan transaksi lintas batas sehingga memperluas keterhubungan ekonomi global",
+          "Teknologi membatasi ruang gerak konsumen agar hanya berbelanja di toko fisik sekitar rumah",
+          "Pasar daring menghapus kebutuhan terhadap jasa pengiriman dan logistik antarwilayah",
+          "Kemajuan teknologi memperlambat pertukaran informasi harga antarnegara",
+          "Sistem pembayaran digital menyebabkan terputusnya kerja sama perdagangan internasional"
+        ],
+        answerIndex: 0,
+        explanation: "Inovasi teknologi informasi dan finansial memangkas hambatan jarak dan waktu, menjadi motor utama percepatan globalisasi ekonomi."
+      },
+      {
+        num: 26,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Modernisasi & Globalisasi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Selama pembelajaran jarak jauh pada masa pandemi, banyak peserta didik menggunakan gawai dalam durasi panjang tidak hanya untuk belajar, tetapi juga untuk hiburan dan permainan daring tanpa pengawasan memadai. Prediksi permasalahan pendidikan yang paling mungkin muncul jika ketergantungan gawai berlanjut adalah...",
+        options: [
+          "Menurunnya fokus belajar, keterlambatan penyelesaian tugas, dan melemahnya interaksi sosial tatap muka",
+          "Meningkatnya kedisiplinan belajar mandiri di seluruh jenjang pendidikan tanpa pendampingan",
+          "Hilangnya kebutuhan terhadap peran guru dan lingkungan sekolah secara menyeluruh",
+          "Berkurangnya akses peserta didik terhadap sumber bacaan digital di internet",
+          "Menguatnya kemampuan komunikasi langsung antarsiswa di dalam kelas"
+        ],
+        answerIndex: 0,
+        explanation: "Penggunaan gawai berlebih untuk hiburan memicu distraksi belajar, prokrastinasi tugas, serta berkurangnya keterampilan sosial langsung."
+      },
+      {
+        num: 27,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Arus informasi global melalui media digital kerap menampilkan gaya hidup serba mewah, tren instan, dan kebebasan berekspresi tanpa batas. Wujud pengaruh kondisi tersebut terhadap gaya hidup dan etika remaja tampak pada...",
+        options: [
+          "Kecenderungan mengikuti tren konsumtif serta mengabaikan sopan santun dalam berkomunikasi",
+          "Meningkatnya kepatuhan remaja terhadap norma kesantunan dalam bertutur kata",
+          "Berkurangnya minat remaja terhadap produk mode dan hiburan luar negeri",
+          "Menguatnya sikap hidup sederhana dan gemar menabung di kalangan pelajar",
+          "Hilangnya penggunaan media sosial sebagai sarana interaksi sebaya"
+        ],
+        answerIndex: 0,
+        explanation: "Paparan media global tanpa filter mendorong perilaku konsumtif (FOMO) dan pergeseran etika berbahasa/berperilaku remaja."
+      },
+      {
+        num: 28,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Ketatnya persaingan kerja di era globalisasi menuntut kualifikasi tinggi dan kerap memicu stres kerja. Sebagian pekerja merespons tekanan tersebut dengan mengonsumsi barang mewah atau hiburan mahal secara berlebihan demi pelarian sesaat dan citra diri. Sikap tersebut mencerminkan...",
+        options: [
+          "Perilaku hedonis sebagai pelarian stres dan upaya menunjukkan status di tengah tekanan kompetisi",
+          "Penerapan prinsip efisiensi keuangan dan perencanaan investasi jangka panjang",
+          "Sikap asketis yang menjauhi kesenangan duniawi demi ketenangan batin",
+          "Upaya meningkatkan kompetensi profesional melalui pelatihan keterampilan",
+          "Solidaritas sosial antarkaryawan untuk membantu rekan yang kesulitan ekonomi"
+        ],
+        answerIndex: 0,
+        explanation: "Konsumsi berlebihan demi kesenangan sesaat dan pencitraan status merupakan wujud perilaku hedonis di tengah tekanan gaya hidup modern."
+      },
+      {
+        num: 29,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Ketimpangan Sosial Akibat Globalisasi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Di sebuah wilayah perkotaan, kelompok ekonomi atas dapat dengan mudah mengakses rumah sakit modern, layanan spesialis cepat, dan asuransi komprehensif, sedangkan masyarakat kelas bawah masih menghadapi antrean panjang, jarak fasilitas yang jauh, serta keterbatasan biaya pendampingan. Analisis yang tepat mengenai dampak ketimpangan akses kesehatan tersebut adalah...",
+        options: [
+          "Memperlebar kesenjangan kualitas hidup dan produktivitas jangka panjang antarkelas sosial",
+          "Menyamakan tingkat harapan hidup antara kelompok berpenghasilan tinggi dan rendah",
+          "Menghilangkan kebutuhan masyarakat terhadap jaminan kesehatan nasional",
+          "Meningkatkan mobilitas sosial naik secara otomatis bagi kelompok miskin kota",
+          "Mengurangi beban biaya kesehatan bagi seluruh lapisan masyarakat"
+        ],
+        answerIndex: 0,
+        explanation: "Ketimpangan akses kesehatan berdampak langsung pada derajat kesehatan, kemampuan bekerja/belajar, dan reproduksi kemiskinan antargenerasi."
+      },
+      {
+        num: 30,
+        domain: "Perubahan Sosial",
+        topic: "Faktor Penghambat Perubahan Sosial",
+        level: "L1 (C2)",
+        levelGroup: "L1",
+        question: "Pernyataan berikut yang menunjukkan faktor penghambat terjadinya perubahan sosial dalam masyarakat adalah...",
+        options: [
+          "Terbentuknya kepentingan yang tertanam kuat (vested interests) pada status quo tertentu",
+          "Kontak yang terbuka dengan berbagai kebudayaan luar melalui perdagangan",
+          "Sistem pendidikan formal yang mendorong pola pikir kritis dan ilmiah",
+          "Ketidakpuasan masyarakat terhadap ketimpangan pelayanan publik",
+          "Orientasi masyarakat yang berfokus pada kemajuan masa depan"
+        ],
+        answerIndex: 0,
+        explanation: "Vested interests (kepentingan yang tertanam kuat pada kelompok yang diuntungkan oleh keadaan lama) membuat mereka menolak perubahan."
+      },
+      {
+        num: 31,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Sejumlah remaja mengubah cara berpakaian, gaya pergaulan, dan kebiasaan berbahasa agar menyerupai tokoh budaya populer Barat yang sering mereka lihat di gawai, sehingga menganggap budaya tradisional terkesan kuno. Bentuk perubahan perilaku tersebut merupakan gejala...",
+        options: [
+          "Westernisasi dalam kehidupan sehari-hari remaja",
+          "Modernisasi sistem pendidikan berbasis teknologi",
+          "Akulturasi budaya yang memperkuat identitas lokal",
+          "Asimilasi harmonis antarsuku bangsa di Indonesia",
+          "Revitalisasi kesenian daerah di lingkungan sekolah"
+        ],
+        answerIndex: 0,
+        explanation: "Meniru gaya hidup Barat secara menyeluruh sembari memandang rendah budaya sendiri adalah ciri khas westernisasi."
+      },
+      {
+        num: 32,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Bentuk Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Sebuah perusahaan multinasional memindahkan fasilitas perakitan komponen dan pabrik tekstilnya ke beberapa negara berkembang karena ketersediaan tenaga kerja, bahan baku, serta biaya operasional yang lebih kompetitif, sementara desain produk dan riset tetap berpusat di negara asal. Aktivitas tersebut merupakan gejala...",
+        options: [
+          "Globalisasi produksi melalui pembagian proses manufaktur lintas negara",
+          "Globalisasi kebudayaan melalui pertukaran pelajar antarbenua",
+          "Globalisasi politik melalui pembentukan aliansi pertahanan regional",
+          "Isolasi ekonomi nasional untuk mengurangi ketergantungan impor",
+          "Nasionalisasi seluruh aset perusahaan asing oleh pemerintah daerah"
+        ],
+        answerIndex: 0,
+        explanation: "Globalisasi produksi terjadi ketika perusahaan menyebar tahapan produksi ke berbagai negara demi efisiensi biaya dan akses pasar."
+      },
+      {
+        num: 33,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi (Culture Lag)",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Contoh ketimpangan budaya (culture lag) dalam kehidupan masyarakat tampak pada kondisi...",
+        options: [
+          "Pesatnya penggunaan transaksi digital dan media sosial yang belum diimbangi etika bermedia serta regulasi perlindungan data",
+          "Seimbangnya perkembangan teknologi transportasi dengan kepatuhan warga terhadap rambu lalu lintas",
+          "Meningkatnya produksi padi yang diiringi kesiapan gudang penyimpanan dan distribusi",
+          "Penerapan kurikulum baru yang didukung pelatihan guru dan buku ajar memadai",
+          "Bertambahnya jumlah wisatawan yang diimbangi kesadaran menjaga kebersihan pantai"
+        ],
+        answerIndex: 0,
+        explanation: "Culture lag muncul saat budaya material (teknologi digital) melaju pesat, tetapi budaya nonmaterial (norma, etika, hukum) tertinggal."
+      },
+      {
+        num: 34,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Upaya Menghadapi Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Bayangkan sebuah ilustrasi memperlihatkan anak usia sekolah dasar menunduk lama menatap layar gawai di ruang tamu sementara buku pelajaran tergeletak di meja dan orang tua sibuk bekerja di ruangan lain. Upaya yang paling tepat untuk meminimalkan dampak negatif penggunaan gawai pada anak tersebut adalah...",
+        options: [
+          "Menetapkan aturan waktu layar, pendampingan orang tua, serta menyediakan alternatif aktivitas fisik dan belajar",
+          "Membiarkan anak bebas mengakses semua aplikasi tanpa batas agar cepat mahir teknologi",
+          "Menyita gawai selamanya tanpa memberikan penjelasan maupun kegiatan pengganti",
+          "Mengganti seluruh buku pelajaran sekolah dengan permainan daring interaktif",
+          "Menyerahkan sepenuhnya pengawasan penggunaan gawai anak kepada teman sebaya"
+        ],
+        answerIndex: 0,
+        explanation: "Pendampingan aktif orang tua, pembatasan screen time yang konsisten, serta pengalihan ke aktivitas edukatif/fisik merupakan solusi seimbang."
+      },
+      {
+        num: 35,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Karakteristik Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Di berbagai kota besar, masyarakat mudah menikmati hidangan cepat saji asal Amerika, minuman teh/kopi dari Asia Timur, musik dari berbagai negara, serta busana global dalam satu kawasan komersial. Menurut Robin Cohen dan Paul Kennedy, gejala konsumsi lintas budaya tersebut mencerminkan karakteristik globalisasi berupa...",
+        options: [
+          "Perubahan dan perluasan dalam ruang dan waktu melalui arus budaya dan konsumsi lintas wilayah",
+          "Terputusnya jaringan distribusi produk makanan dan hiburan antarnegara",
+          "Kembali menguatnya isolasi budaya lokal dari pengaruh masyarakat luar",
+          "Penghapusan seluruh pusat perdagangan modern di wilayah perkotaan",
+          "Pembatasan konsumsi masyarakat hanya pada hasil pertanian setempat"
+        ],
+        answerIndex: 0,
+        explanation: "Cohen & Kennedy menyoroti percepatan interaksi lintas ruang dan waktu (seperti pasar global dan konsumsi lintas budaya) sebagai ciri utama globalisasi."
+      },
+      {
+        num: 36,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Sejarah Perkembangan Globalisasi",
+        level: "L1 (C1)",
+        levelGroup: "L1",
+        question: "Sebelum munculnya perusahaan multinasional (MNC) modern berskala global dengan jaringan pabrik dan pemasaran di banyak negara, fase perkembangan globalisasi ditandai oleh...",
+        options: [
+          "Perdagangan jarak jauh, pelayaran niaga, ekspansi kolonial, dan perusahaan dagang awal",
+          "Perkembangan kecerdasan buatan generatif dan komputasi kuantum",
+          "Integrasi mata uang kripto dan sistem perdagangan algoritma otomatis",
+          "Dominasi platform media sosial dan layanan streaming global",
+          "Kerja sama eksplorasi stasiun luar angkasa internasional"
+        ],
+        answerIndex: 0,
+        explanation: "Secara historis, globalisasi berkembang dari perdagangan Jalur Sutra, penjelajahan samudra/kolonialisme, hingga kongsi dagang awal sebelum MNC modern."
+      },
+      {
+        num: 37,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Upaya Menghadapi Globalisasi Ekonomi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Dalam menghadapi arus globalisasi ekonomi, langkah berikut yang BUKAN merupakan upaya pengembangan sistem ekonomi kerakyatan adalah...",
+        options: [
+          "Memusatkan penguasaan modal dan jalur distribusi hanya pada segelintir konglomerasi besar",
+          "Memberikan akses permodalan berbunga rendah dan pendampingan bagi koperasi serta UMKM",
+          "Meningkatkan penggunaan dan promosi produk buatan dalam negeri",
+          "Memperkuat perlindungan hukum bagi pelaku usaha kecil dari praktik monopoli",
+          "Mengembangkan kemitraan usaha yang adil antara usaha besar dan usaha mikro"
+        ],
+        answerIndex: 0,
+        explanation: "Ekonomi kerakyatan berasas kekeluargaan, pemerataan, dan pemberdayaan UMKM/koperasi—bertentangan dengan pemusatan modal pada segelintir pihak."
+      },
+      {
+        num: 38,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Positif Globalisasi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Di bidang politik, globalisasi mempermudah penyebaran informasi tata kelola pemerintahan, transparansi publik, serta kerja sama antarnegara dalam isu hak asasi manusia dan perdamaian. Analisis yang tepat mengenai dampak positif globalisasi di bidang politik adalah...",
+        options: [
+          "Mendorong akuntabilitas pemerintahan, partisipasi warga, dan diplomasi kerja sama lintas negara",
+          "Menghilangkan kedaulatan hukum nasional dan konstitusi setiap negara merdeka",
+          "Menutup ruang kritik dan pengawasan publik terhadap kebijakan pemerintah",
+          "Mengurangi peran organisasi internasional dalam penyelesaian sengketa damai",
+          "Mengembalikan sistem pemerintahan absolut tanpa partisipasi rakyat"
+        ],
+        answerIndex: 0,
+        explanation: "Keterbukaan informasi global mendorong tata kelola yang lebih transparan/akuntabel dan memperkuat diplomasi internasional."
+      },
+      {
+        num: 39,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Manfaat Globalisasi Ekonomi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Seorang pengrajin anyaman rotan dan keramik lokal memanfaatkan katalog digital, media sosial, dan layanan pengiriman internasional sehingga produknya dipesan pembeli dari luar daerah maupun luar negeri. Kesimpulan yang paling tepat mengenai manfaat globalisasi bagi pengrajin tersebut adalah...",
+        options: [
+          "Memperluas jangkauan pemasaran dan peluang penjualan produk lokal melampaui batas wilayah setempat",
+          "Menghilangkan kebutuhan pengrajin untuk menjaga kualitas dan ketepatan waktu produksi",
+          "Membatasi penjualan produk kerajinan hanya kepada wisatawan yang datang langsung ke desa",
+          "Menggantikan seluruh bahan baku alami lokal dengan bahan plastik impor",
+          "Menurunkan nilai jual kerajinan tangan karena hanya dipasarkan secara luring"
+        ],
+        answerIndex: 0,
+        explanation: "Globalisasi ekonomi dan digital membuka akses pasar global (ekspor) bagi pelaku usaha lokal tanpa harus membuka cabang fisik di luar negeri."
+      },
+      {
+        num: 40,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Upaya Menghadapi Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Untuk menghadapi persaingan tenaga kerja di era globalisasi agar pekerja dalam negeri tidak tersingkir oleh tenaga kerja asing, upaya strategis yang paling tepat dilakukan pemerintah adalah...",
+        options: [
+          "Menyelenggarakan pelatihan vokasi, sertifikasi kompetensi, serta peningkatan pendidikan dan penguasaan bahasa/teknologi",
+          "Melarang seluruh warga negara bekerja maupun menempuh pendidikan di luar negeri",
+          "Menghapus standar kualifikasi kerja agar semua posisi diisi tanpa seleksi",
+          "Mengurangi anggaran pendidikan kejuruan dan balai latihan kerja daerah",
+          "Membatasi penggunaan teknologi modern di seluruh sektor industri nasional"
+        ],
+        answerIndex: 0,
+        explanation: "Peningkatan kualitas SDM melalui pendidikan vokasi, sertifikasi keahlian, dan literasi digital/bahasa meningkatkan daya saing tenaga kerja lokal."
+      },
+      {
+        num: 41,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Upaya Menghadapi Globalisasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Sekolah mengintegrasikan pembelajaran literasi teknologi informasi, keamanan data pribadi, dan verifikasi informasi digital ke dalam kegiatan belajar siswa. Kesimpulan yang paling tepat mengenai upaya peningkatan kualitas SDM melalui program tersebut adalah...",
+        options: [
+          "Membekali peserta didik agar mampu memanfaatkan teknologi secara produktif, aman, dan kritis di era informasi",
+          "Mendorong siswa untuk mempercayai seluruh informasi viral tanpa pengecekan fakta",
+          "Membatasi kreativitas siswa dalam menggunakan perangkat lunak pembelajaran",
+          "Menggantikan seluruh kegiatan diskusi kelas dengan hafalan manual",
+          "Menjauhkan generasi muda dari perkembangan ilmu pengetahuan global"
+        ],
+        answerIndex: 0,
+        explanation: "Literasi digital membentuk SDM yang cakap teknologi sekaligus kritis menyaring hoaks dan menjaga keamanan digital."
+      },
+      {
+        num: 42,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi (Culture Lag)",
+        level: "L1 (C2)",
+        levelGroup: "L1",
+        question: "Konsep ketimpangan budaya (culture lag) yang dikemukakan William F. Ogburn menjelaskan kondisi ketika...",
+        options: [
+          "Sebagian unsur kebudayaan berubah lebih cepat sementara unsur kebudayaan lain tertinggal menyesuaikan diri",
+          "Seluruh unsur kebudayaan dalam masyarakat berkembang dengan kecepatan yang sama persis",
+          "Suatu masyarakat menolak total seluruh bentuk kebudayaan material maupun nonmaterial",
+          "Kebudayaan tradisional sepenuhnya menggantikan teknologi modern di kota besar",
+          "Tidak terjadi perubahan apa pun dalam sistem nilai maupun teknologi masyarakat"
+        ],
+        answerIndex: 0,
+        explanation: "William F. Ogburn mendefinisikan culture lag sebagai kesenjangan waktu penyesuaian antara unsur budaya yang berubah cepat (biasanya teknologi) dan unsur lain (nilai/norma)."
+      },
+      {
+        num: 43,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi Politik",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Masuknya ideologi asing yang menawarkan gaya hidup individualisme ekstrem atau paham yang bertentangan dengan nilai keadilan sosial, persatuan, dan ketuhanan dapat memengaruhi cara pandang warga negara. Analisis yang tepat mengenai dampak negatif tersebut terhadap eksistensi Pancasila adalah...",
+        options: [
+          "Berpotensi mengikis penghayatan nilai dasar Pancasila bila tidak diimbangi pendidikan karakter dan wawasan kebangsaan",
+          "Memperkuat solidaritas gotong royong dan musyawarah mufakat secara otomatis",
+          "Menjadikan seluruh warga negara lebih memahami sejarah perumusan dasar negara",
+          "Menghilangkan perbedaan pendapat dalam kehidupan berbangsa secara permanen",
+          "Meningkatkan kepatuhan masyarakat terhadap norma hukum dan konstitusi"
+        ],
+        answerIndex: 0,
+        explanation: "Ideologi transnasional yang bertentangan dengan nilai Pancasila dapat melemahkan kohesi sosial jika warga tidak memiliki ketahanan ideologis."
+      },
+      {
+        num: 44,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Negatif Globalisasi",
+        level: "L1 (C2)",
+        levelGroup: "L1",
+        question: "Contoh dampak negatif globalisasi di bidang sosial budaya yang paling tepat adalah...",
+        options: [
+          "Memudarnya penggunaan bahasa daerah dan tradisi lokal akibat sikap lebih mengagungkan budaya luar",
+          "Meningkatnya efisiensi komunikasi jarak jauh antaranggota keluarga yang merantau",
+          "Bertambahnya peluang promosi kesenian tradisional melalui platform video global",
+          "Mudahnya akses masyarakat terhadap jurnal ilmiah dan sumber belajar internasional",
+          "Terbukanya kerja sama pertukaran pelajar dan riset kebudayaan antarnegara"
+        ],
+        answerIndex: 0,
+        explanation: "Lunturnya identitas lokal, bahasa daerah, dan nilai gotong royong akibat dominasi budaya global merupakan dampak negatif sosial budaya."
+      },
+      {
+        num: 45,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Negatif Globalisasi Ekonomi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Masuknya perusahaan multinasional (MNC) dengan modal besar, teknologi otomasi tinggi, dan jaringan distribusi luas ke suatu daerah sering membuat usaha kecil sejenis kesulitan bersaing. Analisis yang tepat mengenai dampaknya terhadap usaha lokal dan ketenagakerjaan adalah...",
+        options: [
+          "Usaha lokal berisiko terdesak dan menyusut, sementara otomasi dapat membatasi serapan tenaga kerja manual sehingga memicu pengangguran",
+          "Seluruh usaha mikro di sekitar kawasan langsung memperoleh keuntungan berlipat tanpa persaingan",
+          "Kebutuhan tenaga kerja berpendidikan rendah meningkat tajam di semua lini produksi otomatis",
+          "Produk impor otomatis menghilang dari pasar lokal karena kalah modal",
+          "Tingkat pengangguran struktural menurun drastis tanpa perlu pelatihan keterampilan baru"
+        ],
+        answerIndex: 0,
+        explanation: "Dominasi modal MNC dapat menggeser usaha kecil lokal, sedangkan otomasi tinggi menuntut skill khusus sehingga pekerja manual rentan tersingkir."
+      },
+      {
+        num: 46,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Dampak Globalisasi Informasi",
+        level: "L2 (C3)",
+        levelGroup: "L2",
+        question: "Tayangan hiburan dan gaya hidup dari televisi luar negeri yang menonjolkan kekerasan, konsumerisme, atau perilaku permisif kerap ditonton tanpa penyaringan usia maupun konteks budaya. Analisis yang tepat mengenai kondisi tersebut adalah...",
+        options: [
+          "Arus tontonan tanpa filter dapat memicu peniruan perilaku menyimpang dan konflik nilai di keluarga atau sekolah",
+          "Seluruh tayangan luar negeri selalu sesuai dengan norma kesusilaan dan hukum setempat",
+          "Penonton usia anak mampu membedakan fiksi media dan realitas sosial tanpa bimbingan",
+          "Pertukaran informasi televisi otomatis meningkatkan prestasi akademik seluruh pelajar",
+          "Tayangan asing tidak memiliki pengaruh apa pun terhadap pola perilaku penontonnya"
+        ],
+        answerIndex: 0,
+        explanation: "Tanpa literasi media dan pendampingan, konten bermuatan kekerasan atau konsumerisme mudah ditiru dan berbenturan dengan norma lokal."
+      },
+      {
+        num: 47,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Peran Kearifan Lokal",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Integrasi nilai kearifan lokal—seperti musyawarah, gotong royong, etika lingkungan, dan filosofi hidup daerah—ke dalam pendidikan formal dan kegiatan sekolah sangat penting bagi remaja di era globalisasi karena...",
+        options: [
+          "Membentuk jati diri dan filter nilai agar remaja tidak mudah terbawa arus budaya luar yang tidak sesuai",
+          "Menutup akses remaja terhadap perkembangan ilmu pengetahuan dan teknologi dunia",
+          "Mewajibkan remaja menolak seluruh bentuk kerja sama dengan masyarakat luar daerah",
+          "Menggantikan seluruh mata pelajaran sains dan bahasa asing di sekolah menengah",
+          "Membatasi ruang gerak generasi muda agar hanya bekerja di sektor tradisional"
+        ],
+        answerIndex: 0,
+        explanation: "Kearifan lokal berfungsi sebagai kompas moral dan jati diri kultural sehingga remaja mampu menyaring pengaruh global secara bijak."
+      },
+      {
+        num: 48,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Evaluasi Fenomena Globalisasi Budaya",
+        level: "L3 (C5)",
+        levelGroup: "L3",
+        question: "Komunitas pemuda di sebuah daerah menyaring pengaruh budaya asing secara kritis sekaligus membuat konten edukatif tentang tarian, cerita rakyat, dan bahasa daerah di platform media sosial. Evaluasi yang paling tepat terhadap strategi tersebut adalah...",
+        options: [
+          "Sangat efektif karena menggabungkan sikap selektif dengan pemanfaatan media digital untuk memperluas pelestarian budaya lokal",
+          "Kurang tepat karena pelestarian budaya seharusnya dijauhkan dari teknologi media sosial",
+          "Tidak relevan karena generasi muda tidak perlu mengenal kembali cerita rakyat daerah",
+          "Merugikan budaya lokal karena konten digital hanya menarik minat penonton luar negeri",
+          "Bertentangan dengan upaya modernisasi karena mempertahankan unsur seni tradisional"
+        ],
+        answerIndex: 0,
+        explanation: "Strategi tersebut memadukan filter budaya (sikap selektif) dan inovasi media digital sehingga pelestarian budaya menjangkau generasi muda secara luas."
+      },
+      {
+        num: 49,
+        domain: "Perubahan Sosial",
+        topic: "Pengelolaan Perubahan Sosial",
+        level: "L3 (C6)",
+        levelGroup: "L3",
+        question: "Pemerintah daerah berencana membangun kawasan industri dan sentra pariwisata baru. Agar pembangunan tersebut tidak memicu ketimpangan sosial dan penggusuran mata pencaharian warga sekitar, rancangan program strategis kolaboratif yang paling tepat adalah...",
+        options: [
+          "Melibatkan warga sejak perencanaan, menyediakan pelatihan kerja sesuai kebutuhan kawasan, serta membentuk kemitraan usaha lokal",
+          "Menyerahkan seluruh pengelolaan tenaga kerja dan pasokan logistik kepada investor luar tanpa kuota lokal",
+          "Memindahkan seluruh warga asli ke daerah terpencil tanpa pendampingan ekonomi",
+          "Membangun kawasan tertutup yang membatasi akses pelaku UMKM setempat untuk berusaha",
+          "Menunda seluruh program pendidikan keterampilan hingga proyek selesai beroperasi penuh"
+        ],
+        answerIndex: 0,
+        explanation: "Pembangunan inklusif membutuhkan partisipasi warga, peningkatan kapasitas (upskilling), dan integrasi UMKM lokal dalam rantai ekonomi kawasan."
+      },
+      {
+        num: 50,
+        domain: "Globalisasi & Ketimpangan",
+        topic: "Analisis Globalisasi Ekonomi",
+        level: "L3 (C4)",
+        levelGroup: "L3",
+        question: "Di tengah persaingan pasar global yang ketat, pelaku usaha kecil dan menengah di daerah menghadapi produk impor serupa dengan harga bersaing. Analisis yang paling tepat mengenai strategi adaptasi dan inovasi pelaku usaha lokal agar bertahan dan berkembang adalah...",
+        options: [
+          "Memperkuat keunikan produk lokal, menstandarkan kualitas dan kemasan, serta memanfaatkan pemasaran digital dan kolaborasi usaha",
+          "Menurunkan kualitas bahan baku secara drastis agar harga jual jauh lebih murah meski mudah rusak",
+          "Menghentikan seluruh kegiatan promosi karena yakin pembeli akan datang dengan sendirinya",
+          "Meniru merek dagang produk impor secara ilegal untuk menarik minat konsumen",
+          "Menolak penggunaan sistem pembayaran non-tunai dan toko daring di era digital"
+        ],
+        answerIndex: 0,
+        explanation: "Keunggulan kompetitif UMKM di era global bertumpu pada diferensiasi keunikan lokal, standar mutu/kemasan, digitalisasi pemasaran, dan kemitraan."
+      }
+    ];
+
+    /**
+     * State Aplikasi & Penyimpanan Lokal
+     */
+    const STORAGE_KEY = 'asas_sosiologi_xii_2026_state_v1';
+    const EXAM_DURATION_SECONDS = 90 * 60; // 90 menit
+
+    let state = {
+      status: 'home', // 'home' | 'quiz' | 'result'
+      studentName: '',
+      mode: 'practice', // 'practice' | 'exam'
+      shuffleOptions: true,
+      currentIndex: 0,
+      userAnswers: Array(50).fill(null), // menyimpan original option index (0..4) atau null
+      flagged: Array(50).fill(false),
+      optionOrders: [], // array of [0,1,2,3,4] teracak per soal
+      remainingSeconds: EXAM_DURATION_SECONDS,
+      activeNavFilter: 'all',
+      activeReviewFilter: 'all'
+    };
+
+    let timerInterval = null;
+
+    /**
+     * Utilitas: Toast & Modal Custom (Tanpa alert/confirm)
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-700 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      toast.className = `${bgColors[type] || bgColors.info} px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg animate-fade-in text-center`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    function showConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', onConfirm }) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+      confirmBtn.textContent = confirmText;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        if (onConfirm) onConfirm();
+      };
+    }
+
+    /**
+     * Utilitas: Salin ke Clipboard (Kompatibel iFrame & Mobile)
+     */
+    function copyTextFallback(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Teks berhasil disalin ke papan klip!', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual.', 'warning');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    async function shareContent({ title, text, url }) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+      const combined = url ? `${text}\n${url}` : text;
+      copyTextFallback(combined);
+    }
+
+    /**
+     * LocalStorage Persistence
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Abaikan jika private mode membatasi storage
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.userAnswers) && parsed.userAnswers.length === 50) {
+          state = { ...state, ...parsed };
+          return true;
+        }
+      } catch (e) {
+        return false;
+      }
+      return false;
+    }
+
+    function clearSavedState() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    /**
+     * Pengacakan Opsi Jawaban
+     */
+    function generateOptionOrders(shouldShuffle) {
+      return QUESTIONS_DATA.map(() => {
+        const arr = [0, 1, 2, 3, 4];
+        if (!shouldShuffle) return arr;
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      });
+    }
+
+    /**
+     * Navigasi Antar Tampilan (Home / Quiz / Result)
+     */
+    function switchView(viewName) {
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-result').classList.add('hidden');
+
+      if (viewName === 'home') {
+        stopTimer();
+        document.getElementById('view-home').classList.remove('hidden');
+        checkResumeBanner();
+      } else if (viewName === 'quiz') {
+        document.getElementById('view-quiz').classList.remove('hidden');
+        document.getElementById('view-quiz').classList.add('flex');
+      } else if (viewName === 'result') {
+        stopTimer();
+        document.getElementById('view-result').classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function checkResumeBanner() {
+      const banner = document.getElementById('resume-banner');
+      const answeredCount = state.userAnswers.filter(a => a !== null).length;
+      if ((state.status === 'quiz' || answeredCount > 0) && state.status !== 'result') {
+        banner.classList.remove('hidden');
+        const modeLabel = state.mode === 'exam' ? 'Simulasi Ujian ASAS' : 'Mode Latihan';
+        document.getElementById('resume-info').textContent =
+          `${modeLabel} • Terjawab ${answeredCount} dari 50 soal (Terakhir di Nomor ${state.currentIndex + 1}).`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Timer Ujian (Mode Simulasi 90 Menit)
+     */
+    function startTimer() {
+      stopTimer();
+      const timerBox = document.getElementById('timer-box');
+      if (state.mode !== 'exam') {
+        timerBox.classList.add('hidden');
+        timerBox.classList.remove('flex');
+        return;
+      }
+      timerBox.classList.remove('hidden');
+      timerBox.classList.add('flex');
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        if (state.remainingSeconds <= 0) {
+          stopTimer();
+          showToast('Waktu ujian 90 menit telah habis! Menampilkan hasil...', 'warning');
+          finishQuiz();
+          return;
+        }
+        state.remainingSeconds -= 1;
+        updateTimerDisplay();
+        if (state.remainingSeconds % 5 === 0) saveState();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(state.remainingSeconds / 60);
+      const secs = state.remainingSeconds % 60;
+      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const el = document.getElementById('timer-display');
+      el.textContent = formatted;
+      const box = document.getElementById('timer-box');
+      if (state.remainingSeconds <= 300) {
+        box.classList.remove('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-700');
+      }
+    }
+
+    /**
+     * Render Soal Aktif
+     */
+    function renderQuestion() {
+      const idx = state.currentIndex;
+      const q = QUESTIONS_DATA[idx];
+      const userChoice = state.userAnswers[idx];
+      const isFlagged = state.flagged[idx];
+      const order = state.optionOrders[idx] || [0, 1, 2, 3, 4];
+
+      // Header info
+      document.getElementById('current-q-num').textContent = q.num;
+      document.getElementById('quiz-mode-badge').textContent =
+        state.mode === 'exam' ? 'Simulasi Ujian ASAS' : 'Mode Latihan (Pembahasan Langsung)';
+
+      const answeredTotal = state.userAnswers.filter(a => a !== null).length;
+      document.getElementById('bottom-answered-count').textContent = answeredTotal;
+      document.getElementById('quiz-progress-bar').style.width = `${((idx + 1) / 50) * 100}%`;
+
+      // Badges
+      const domainBadge = document.getElementById('q-domain-badge');
+      domainBadge.textContent = q.domain;
+      if (q.domain === 'Perubahan Sosial') {
+        domainBadge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700';
+      } else {
+        domainBadge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700';
+      }
+
+      document.getElementById('q-topic-badge').textContent = q.topic;
+
+      const levelBadge = document.getElementById('q-level-badge');
+      levelBadge.textContent = q.level;
+      if (q.levelGroup === 'L1') {
+        levelBadge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-50 text-sky-700';
+      } else if (q.levelGroup === 'L2') {
+        levelBadge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700';
+      } else {
+        levelBadge.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700';
+      }
+
+      // Flag button state
+      const flagBtn = document.getElementById('flag-question-btn');
+      const flagText = document.getElementById('flag-btn-text');
+      if (isFlagged) {
+        flagBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition';
+        flagText.textContent = 'Ditandai Ragu';
+      } else {
+        flagBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 transition';
+        flagText.textContent = 'Tandai Ragu';
+      }
+
+      // Question text
+      document.getElementById('q-text').textContent = q.question;
+
+      // Options A - E
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      order.forEach((origOptIdx, displayIdx) => {
+        const optionText = q.options[origOptIdx];
+        const isSelected = userChoice === origOptIdx;
+        const isCorrectOption = origOptIdx === q.answerIndex;
+        const showFeedback = state.mode === 'practice' && userChoice !== null;
+
+        let cardClass = 'border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/30 text-slate-800';
+        let badgeClass = 'bg-slate-100 text-slate-700';
+
+        if (showFeedback) {
+          if (isCorrectOption) {
+            cardClass = 'border-emerald-500 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-500';
+            badgeClass = 'bg-emerald-600 text-white';
+          } else if (isSelected && !isCorrectOption) {
+            cardClass = 'border-rose-500 bg-rose-50/80 text-rose-950 ring-1 ring-rose-500';
+            badgeClass = 'bg-rose-600 text-white';
+          } else {
+            cardClass = 'border-slate-200 bg-slate-50/60 text-slate-500 opacity-80';
+          }
+        } else if (isSelected) {
+          cardClass = 'border-brand-600 bg-brand-50/70 text-brand-950 ring-1 ring-brand-600';
+          badgeClass = 'bg-brand-600 text-white';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition flex items-start gap-3.5 active:scale-[0.995] ${cardClass}`;
+        btn.innerHTML = `
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 mt-0.5 transition ${badgeClass}">
+            ${letters[displayIdx]}
+          </span>
+          <span class="text-sm sm:text-[15px] leading-snug flex-1 pt-0.5">${optionText}</span>
+        `;
+        btn.onclick = () => handleSelectOption(origOptIdx);
+        optionsContainer.appendChild(btn);
+      });
+
+      // Instant Explanation (Practice Mode)
+      const expBox = document.getElementById('instant-explanation-box');
+      if (state.mode === 'practice' && userChoice !== null) {
+        const isRight = userChoice === q.answerIndex;
+        const correctLetter = letters[order.indexOf(q.answerIndex)];
+        expBox.classList.remove('hidden');
+
+        if (isRight) {
+          expBox.className = 'mt-6 p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-emerald-50/80 animate-fade-in';
+          document.getElementById('exp-icon').className = 'w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5';
+          document.getElementById('exp-icon').innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`;
+          document.getElementById('exp-heading').className = 'text-sm font-bold text-emerald-900';
+          document.getElementById('exp-heading').textContent = `Jawaban Tepat! (Opsi ${correctLetter})`;
+        } else {
+          expBox.className = 'mt-6 p-4 sm:p-5 rounded-2xl border border-rose-200 bg-rose-50/80 animate-fade-in';
+          document.getElementById('exp-icon').className = 'w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5';
+          document.getElementById('exp-icon').innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+          document.getElementById('exp-heading').className = 'text-sm font-bold text-rose-900';
+          document.getElementById('exp-heading').textContent = `Kurang Tepat • Kunci Jawaban: ${correctLetter}`;
+        }
+        document.getElementById('exp-text').textContent = q.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Prev / Next buttons
+      document.getElementById('prev-btn').disabled = idx === 0;
+      const nextBtn = document.getElementById('next-btn');
+      const nextLabel = document.getElementById('next-btn-label');
+      if (idx === 49) {
+        nextLabel.textContent = 'Selesai Kuis';
+        nextBtn.className = 'flex-1 sm:flex-none sm:w-40 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5';
+      } else {
+        nextLabel.textContent = 'Selanjutnya';
+        nextBtn.className = 'flex-1 sm:flex-none sm:w-40 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5';
+      }
+    }
+
+    function handleSelectOption(origOptIdx) {
+      const idx = state.currentIndex;
+      // Pada mode latihan, jika sudah memilih tidak bisa mengganti agar latihan jujur
+      if (state.mode === 'practice' && state.userAnswers[idx] !== null) {
+        return;
+      }
+      state.userAnswers[idx] = origOptIdx;
+      saveState();
+      renderQuestion();
+      renderNavigationGrid();
+    }
+
+    /**
+     * Render Grid Navigasi Soal (1-50)
+     */
+    function renderNavigationGrid() {
+      const grid = document.getElementById('question-grid');
+      grid.innerHTML = '';
+
+      const answeredCount = state.userAnswers.filter(a => a !== null).length;
+      const unansweredCount = 50 - answeredCount;
+      const flaggedCount = state.flagged.filter(Boolean).length;
+
+      document.getElementById('count-answered').textContent = answeredCount;
+      document.getElementById('count-unanswered').textContent = unansweredCount;
+      document.getElementById('count-flagged').textContent = flaggedCount;
+
+      QUESTIONS_DATA.forEach((q, idx) => {
+        const isAnswered = state.userAnswers[idx] !== null;
+        const isFlagged = state.flagged[idx];
+        const isCurrent = idx === state.currentIndex;
+
+        if (state.activeNavFilter === 'answered' && !isAnswered) return;
+        if (state.activeNavFilter === 'unanswered' && isAnswered) return;
+        if (state.activeNavFilter === 'flagged' && !isFlagged) return;
+
+        let btnClass = 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200';
+        if (isFlagged) {
+          btnClass = 'bg-amber-400 text-amber-950 font-extrabold border border-amber-500';
+        } else if (isAnswered) {
+          btnClass = 'bg-brand-600 text-white font-bold border border-brand-600';
+        }
+
+        if (isCurrent) {
+          btnClass += ' ring-2 ring-offset-2 ring-slate-900';
+        }
+
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `h-11 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center ${btnClass}`;
+        item.textContent = q.num;
+        item.onclick = () => {
+          state.currentIndex = idx;
+          saveState();
+          renderQuestion();
+          closeDrawer();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        grid.appendChild(item);
+      });
+    }
+
+    function openDrawer() {
+      renderNavigationGrid();
+      document.getElementById('nav-drawer').classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      document.getElementById('nav-drawer').classList.add('hidden');
+    }
+
+    /**
+     * Selesai Kuis & Render Analisis Hasil
+     */
+    function confirmFinishQuiz() {
+      const unanswered = state.userAnswers.filter(a => a === null).length;
+      const flagged = state.flagged.filter(Boolean).length;
+
+      let msg = 'Apakah kamu yakin ingin mengakhiri kuis dan melihat nilai akhir sekarang?';
+      if (unanswered > 0 || flagged > 0) {
+        msg = `Masih terdapat ${unanswered} soal belum dijawab dan ${flagged} soal ditandai ragu-ragu. Yakin ingin mengumpulkan sekarang?`;
+      }
+
+      showConfirmModal({
+        title: 'Selesaikan Kuis?',
+        message: msg,
+        confirmText: 'Ya, Lihat Hasil',
+        onConfirm: () => {
+          closeDrawer();
+          finishQuiz();
+        }
+      });
+    }
+
+    function finishQuiz() {
+      state.status = 'result';
+      saveState();
+
+      let correct = 0;
+      let wrong = 0;
+      let blank = 0;
+
+      let psCorrect = 0; // total 16
+      let glCorrect = 0; // total 34
+
+      let l1Correct = 0; // total 12
+      let l2Correct = 0; // total 24
+      let l3Correct = 0; // total 14
+
+      QUESTIONS_DATA.forEach((q, idx) => {
+        const ans = state.userAnswers[idx];
+        if (ans === null) {
+          blank++;
+        } else if (ans === q.answerIndex) {
+          correct++;
+          if (q.domain === 'Perubahan Sosial') psCorrect++;
+          else glCorrect++;
+
+          if (q.levelGroup === 'L1') l1Correct++;
+          else if (q.levelGroup === 'L2') l2Correct++;
+          else l3Correct++;
+        } else {
+          wrong++;
+        }
+      });
+
+      const score = Math.round((correct / 50) * 100);
+      const displayName = state.studentName.trim() || 'Peserta Latihan Sosiologi XII';
+
+      document.getElementById('result-student-name').textContent = displayName;
+      document.getElementById('result-score').textContent = score;
+      document.getElementById('res-correct').textContent = correct;
+      document.getElementById('res-wrong').textContent = wrong;
+      document.getElementById('res-blank').textContent = blank;
+
+      let predicate = '';
+      if (score >= 86) predicate = 'Luar Biasa! Penguasaan materi Perubahan Sosial & Globalisasi sangat matang.';
+      else if (score >= 75) predicate = 'Bagus! Sudah melampaui kriteria ketuntasan, periksa kembali beberapa soal yang keliru.';
+      else if (score >= 60) predicate = 'Cukup Baik. Pelajari kembali pembahasan di bawah untuk memperkuat konsep yang masih lemah.';
+      else predicate = 'Tetap Semangat! Gunakan ulasan lengkap di bawah sebagai bahan belajar sebelum ASAS.';
+      document.getElementById('result-predicate').textContent = predicate;
+
+      // Update Topic Bars
+      const psPct = Math.round((psCorrect / 16) * 100);
+      const glPct = Math.round((glCorrect / 34) * 100);
+      document.getElementById('stat-topic-ps-text').textContent = `${psCorrect}/16 (${psPct}%)`;
+      document.getElementById('stat-topic-ps-bar').style.width = `${psPct}%`;
+      document.getElementById('stat-topic-gl-text').textContent = `${glCorrect}/34 (${glPct}%)`;
+      document.getElementById('stat-topic-gl-bar').style.width = `${glPct}%`;
+
+      // Update Cognitive Level Bars
+      document.getElementById('stat-l1-text').textContent = `${l1Correct}/12 (${Math.round((l1Correct / 12) * 100)}%)`;
+      document.getElementById('stat-l1-bar').style.width = `${(l1Correct / 12) * 100}%`;
+      document.getElementById('stat-l2-text').textContent = `${l2Correct}/24 (${Math.round((l2Correct / 24) * 100)}%)`;
+      document.getElementById('stat-l2-bar').style.width = `${(l2Correct / 24) * 100}%`;
+      document.getElementById('stat-l3-text').textContent = `${l3Correct}/14 (${Math.round((l3Correct / 14) * 100)}%)`;
+      document.getElementById('stat-l3-bar').style.width = `${(l3Correct / 14) * 100}%`;
+
+      renderReviewList('all');
+      switchView('result');
+    }
+
+    function renderReviewList(filter) {
+      state.activeReviewFilter = filter;
+      const list = document.getElementById('review-list');
+      list.innerHTML = '';
+
+      QUESTIONS_DATA.forEach((q, idx) => {
+        const userAns = state.userAnswers[idx];
+        const isCorrect = userAns === q.answerIndex;
+
+        if (filter === 'correct' && !isCorrect) return;
+        if (filter === 'wrong' && isCorrect) return;
+
+        let statusBadge = '';
+        let borderClass = 'border-slate-200';
+        if (userAns === null) {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600">Tidak Dijawab</span>`;
+          borderClass = 'border-slate-300';
+        } else if (isCorrect) {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">Benar</span>`;
+          borderClass = 'border-emerald-200';
+        } else {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">Salah</span>`;
+          borderClass = 'border-rose-200';
+        }
+
+        const userText = userAns !== null ? q.options[userAns] : '— (Kosong)';
+        const correctText = q.options[q.answerIndex];
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-5 shadow-2xs border ${borderClass}`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-slate-900 text-white">No. ${q.num}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${q.topic}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700">${q.level}</span>
+            </div>
+            ${statusBadge}
+          </div>
+          <p class="text-sm font-medium text-slate-900 whitespace-pre-line leading-relaxed mb-4">${q.question}</p>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl ${isCorrect ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}">
+              <span class="font-bold">Jawaban Kamu:</span> ${userText}
+            </div>
+            ${!isCorrect ? `
+              <div class="p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">
+                <span class="font-bold">Kunci Jawaban:</span> ${correctText}
+              </div>
+            ` : ''}
+            <div class="p-3 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/80 leading-relaxed">
+              <span class="font-bold text-slate-900">Pembahasan:</span> ${q.explanation}
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      if (list.children.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">Tidak ada soal pada kategori filter ini.</div>`;
+      }
+    }
+
+    /**
+     * Event Listeners Initialization
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const hasSaved = loadState();
+      if (hasSaved) {
+        document.getElementById('student-name').value = state.studentName || '';
+        const radio = document.querySelector(`input[name="quiz-mode"][value="${state.mode}"]`);
+        if (radio) radio.checked = true;
+        document.getElementById('shuffle-options-toggle').checked = state.shuffleOptions;
+      }
+      checkResumeBanner();
+
+      // Mulai Kuis Baru
+      document.getElementById('start-quiz-btn').addEventListener('click', () => {
+        const nameVal = document.getElementById('student-name').value.trim();
+        const modeVal = document.querySelector('input[name="quiz-mode"]:checked').value;
+        const shuffleVal = document.getElementById('shuffle-options-toggle').checked;
+
+        state = {
+          status: 'quiz',
+          studentName: nameVal,
+          mode: modeVal,
+          shuffleOptions: shuffleVal,
+          currentIndex: 0,
+          userAnswers: Array(50).fill(null),
+          flagged: Array(50).fill(false),
+          optionOrders: generateOptionOrders(shuffleVal),
+          remainingSeconds: EXAM_DURATION_SECONDS,
+          activeNavFilter: 'all',
+          activeReviewFilter: 'all'
+        };
+        saveState();
+        switchView('quiz');
+        renderQuestion();
+        startTimer();
+      });
+
+      // Lanjutkan Sesi Tersimpan
+      document.getElementById('resume-btn').addEventListener('click', () => {
+        if (!state.optionOrders || state.optionOrders.length !== 50) {
+          state.optionOrders = generateOptionOrders(state.shuffleOptions);
+        }
+        state.status = 'quiz';
+        saveState();
+        switchView('quiz');
+        renderQuestion();
+        startTimer();
+      });
+
+      // Hapus Sesi Tersimpan
+      document.getElementById('discard-save-btn').addEventListener('click', () => {
+        showConfirmModal({
+          title: 'Reset Progres Tersimpan?',
+          message: 'Semua jawaban yang tersimpan sebelumnya akan dihapus permanen.',
+          confirmText: 'Ya, Reset',
+          onConfirm: () => {
+            clearSavedState();
+            state.status = 'home';
+            state.userAnswers = Array(50).fill(null);
+            state.flagged = Array(50).fill(false);
+            state.currentIndex = 0;
+            checkResumeBanner();
+            showToast('Progres kuis telah direset.', 'info');
+          }
+        });
+      });
+
+      // Tombol Bagikan Kuis (dari Beranda)
+      document.getElementById('share-quiz-btn').addEventListener('click', () => {
+        const shareUrl = window.location.href.startsWith('http') ? window.location.href : '';
+        shareContent({
+          title: 'Kuis Interaktif ASAS Sosiologi XII (2026/2027)',
+          text: 'Yuk latihan 50 soal pilihan ganda ASAS Sosiologi Kelas XII (Perubahan Sosial & Globalisasi) lengkap dengan pembahasan!',
+          url: shareUrl
+        });
+      });
+
+      // Tombol Bagikan Hasil (dari Halaman Skor)
+      document.getElementById('share-result-btn').addEventListener('click', () => {
+        const score = document.getElementById('result-score').textContent;
+        const correct = document.getElementById('res-correct').textContent;
+        const name = state.studentName.trim() || 'Saya';
+        const shareUrl = window.location.href.startsWith('http') ? `\nCoba juga di: ${window.location.href}` : '';
+        const summaryText = `Hasil Latihan ASAS Sosiologi XII (2026/2027)\nPeserta: ${name}\nSkor: ${score}/100 (${correct}/50 Benar)${shareUrl}`;
+        shareContent({
+          title: 'Hasil Kuis ASAS Sosiologi XII',
+          text: summaryText
+        });
+      });
+
+      // Navigasi Soal: Prev, Next, Flag, Home
+      document.getElementById('prev-btn').addEventListener('click', () => {
+        if (state.currentIndex > 0) {
+          state.currentIndex -= 1;
+          saveState();
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      document.getElementById('next-btn').addEventListener('click', () => {
+        if (state.currentIndex < 49) {
+          state.currentIndex += 1;
+          saveState();
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          confirmFinishQuiz();
+        }
+      });
+
+      document.getElementById('flag-question-btn').addEventListener('click', () => {
+        const idx = state.currentIndex;
+        state.flagged[idx] = !state.flagged[idx];
+        saveState();
+        renderQuestion();
+      });
+
+      document.getElementById('quit-home-btn').addEventListener('click', () => {
+        state.status = 'home';
+        saveState();
+        switchView('home');
+      });
+
+      // Drawer Events
+      document.getElementById('open-drawer-btn').addEventListener('click', openDrawer);
+      document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+      document.getElementById('nav-drawer-backdrop').addEventListener('click', closeDrawer);
+      document.getElementById('drawer-finish-btn').addEventListener('click', confirmFinishQuiz);
+
+      document.querySelectorAll('.nav-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.nav-filter-btn').forEach(b => {
+            b.className = 'nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+          });
+          btn.className = 'nav-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white transition';
+          state.activeNavFilter = btn.dataset.filter;
+          renderNavigationGrid();
+        });
+      });
+
+      // Review Filter Buttons
+      document.querySelectorAll('.review-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.review-filter-btn').forEach(b => {
+            b.className = 'review-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
+          });
+          btn.className = 'review-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-600 text-white transition';
+          renderReviewList(btn.dataset.reviewFilter);
+        });
+      });
+
+      // Restart Quiz Button
+      document.getElementById('restart-quiz-btn').addEventListener('click', () => {
+        showConfirmModal({
+          title: 'Ulangi Kuis dari Awal?',
+          message: 'Kamu akan kembali ke halaman pengaturan awal untuk memulai sesi baru.',
+          confirmText: 'Ya, Ulangi',
+          onConfirm: () => {
+            clearSavedState();
+            state.status = 'home';
+            state.userAnswers = Array(50).fill(null);
+            state.flagged = Array(50).fill(false);
+            state.currentIndex = 0;
+            switchView('home');
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
